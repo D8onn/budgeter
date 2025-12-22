@@ -1,5 +1,5 @@
-import { Redirect } from "expo-router";
+import ExpensesScreen from "@/src/screens/expenses_screen";
 
 export default function App() {
-	return <Redirect href="/expenses" />;
+	return <ExpensesScreen />;
 }

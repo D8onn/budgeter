@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
 		marginBottom: 4,
 	},
 	categorySpent: {
-		fontSize: 18,
+		fontSize: 14,
 		fontWeight: "900",
 		color: "#ffffff",
 	},
@@ -543,6 +543,14 @@ const styles = StyleSheet.create({
 		fontSize: 16,
 		fontWeight: "700",
 		color: "#ffffff",
+	},
+	summaryTabBar: {
+		backgroundColor: "#831843",
+		borderTopColor: "#831843",
+	},
+	expenseTabBar: {
+		backgroundColor: "#1e1b4b",
+		borderTopColor: "#1e1b4b",
 	},
 });
 

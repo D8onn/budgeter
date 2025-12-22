@@ -1,13 +1,18 @@
 type countries = "USA" | "Canada" | "UK";
 type configType = {
-	gross: string;
 	netMonthly: string;
-	country: countries;
-	region: string;
 	Needs: number;
 	Wants: number;
 	Savings: number;
+	expenses: Array<Expense>;
+	monthlyNeeds: number;
+	monthlyWants: number;
+	monthlySavings: number;
+	toDateNeeds: number;
+	toDateWants: number;
+	toDateSavings: number;
 };
 type cats = "Needs" | "Wants" | "Savings";
+type Expense = { name: string; amount: string; category: cats };
 
-export { cats, configType, countries };
+export { cats, configType, countries, Expense };

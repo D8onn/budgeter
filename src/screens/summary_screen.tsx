@@ -1,15 +1,18 @@
-import React from "react";
+import React, { useContext } from "react";
 import { ScrollView, StatusBar, Text, TouchableOpacity, View } from "react-native";
 
 import styles from "@/src/styles/styles";
+import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-type countries = "USA" | "Canada" | "UK";
-type cats = "needs" | "wants" | "savings";
-type expense = { name: string; amount: string; category: cats };
-
+import { BudgetContext } from "../context/budget";
+import { cats } from "../types/budget";
 const SummaryScreen = () => {
-	const totalSpent = Object.values(spent).reduce((a, b) => a + b, 0);
-	const totalBudget = Object.values(budget).reduce((a, b) => a + b, 0);
+	const config = useContext(BudgetContext);
+
+	const totalSpent =
+		config["toDateNeeds"] + config["toDateWants"] + config["toDateSavings"];
+	const totalBudget =
+		config["monthlyNeeds"] + config["monthlyWants"] + config["monthlySavings"];
 	const remaining = totalBudget - totalSpent;
 
 	return (
@@ -19,18 +22,11 @@ const SummaryScreen = () => {
 				style={styles.scrollView}
 				contentContainerStyle={styles.scrollContent}
 			>
-				<TouchableOpacity
-					style={styles.backButton}
-					onPress={() => setScreen("expenses")}
-				>
-					<Text style={styles.backButtonText}>← Back</Text>
-				</TouchableOpacity>
-
 				<Text style={styles.summaryTitle}>Monthly Summary</Text>
 
 				<View style={styles.totalCard}>
 					<Text style={styles.totalLabel}>Total Budget</Text>
-					<Text style={styles.totalAmount}>${totalBudget.toFixed(0)}</Text>
+					<Text style={styles.totalAmount}>${totalBudget.toFixed(2)}</Text>
 
 					<View style={styles.totalProgress}>
 						<View
@@ -64,26 +60,31 @@ const SummaryScreen = () => {
 				</View>
 
 				<View style={styles.summaryList}>
-					{Object.entries(budget).map(([cat, amount]) => {
+					{["Needs", "Wants", "Savings"].map((cat) => {
 						const colors = {
-							needs: {
+							Needs: {
 								bg: "rgba(252, 211, 77, 0.2)",
 								border: "rgba(252, 211, 77, 0.5)",
 								text: "#fcd34d",
 							},
-							wants: {
+							Wants: {
 								bg: "rgba(249, 168, 212, 0.2)",
 								border: "rgba(249, 168, 212, 0.5)",
 								text: "#f9a8d4",
 							},
-							savings: {
+							Savings: {
 								bg: "rgba(147, 197, 253, 0.2)",
 								border: "rgba(147, 197, 253, 0.5)",
 								text: "#93c5fd",
 							},
 						};
-						const diff = amount - spent[cat as cats];
-						const percent = (spent[cat as cats] / amount) * 100;
+						const diff =
+							config[`monthly${cat as cats}`] -
+							config[`toDate${cat as cats}`];
+						const percent =
+							(config[`toDate${cat as cats}`] /
+								config[`monthly${cat as cats}`]) *
+							100;
 
 						return (
 							<View
@@ -107,12 +108,13 @@ const SummaryScreen = () => {
 											{cat.toUpperCase()}
 										</Text>
 										<Text style={styles.summaryCardSpent}>
-											${spent[cat as cats].toFixed(0)}
+											${config[`toDate${cat as cats}`].toFixed(0)}
 										</Text>
 									</View>
 									<View style={styles.summaryCardRight}>
 										<Text style={styles.summaryCardBudget}>
-											of ${amount.toFixed(0)}
+											of $
+											{config[`monthly${cat as cats}`].toFixed(0)}
 										</Text>
 										<Text
 											style={[
@@ -149,7 +151,7 @@ const SummaryScreen = () => {
 
 				<TouchableOpacity
 					style={styles.settingsButton}
-					onPress={() => setScreen("setup")}
+					onPress={() => router.dismissTo("/edit")}
 				>
 					<Text style={styles.settingsButtonText}>Adjust Settings</Text>
 				</TouchableOpacity>

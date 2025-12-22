@@ -1,4 +1,6 @@
 import styles from "@/src/styles/styles";
+import { Expense, cats } from "@/src/types/budget";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useContext, useState } from "react";
 import {
 	Keyboard,
@@ -12,23 +14,12 @@ import {
 	View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BudgetContext } from "../context/budget";
-type countries = "USA" | "Canada" | "UK";
-type cats = "Needs" | "Wants" | "Savings";
-type Expense = { name: string; amount: string; category: cats };
-type configType = {
-	gross: string;
-	netMonthly: string;
-	country: countries;
-	region: string;
-	Needs: number;
-	Wants: number;
-	Savings: number;
-};
+import { BudgetContext, BudgetDispatchContext } from "../context/budget";
 
 const ExpensesScreen = () => {
 	const config = useContext(BudgetContext);
-	const [currExpenses, setExpenses] = useState<Expense[]>([]);
+	const dispatch = useContext(BudgetDispatchContext);
+	const [currExpenses, setExpenses] = useState<Expense[]>(config.expenses);
 	const [newExpense, setNewExpense] = useState<Expense>({
 		name: "",
 		amount: "",
@@ -36,13 +27,7 @@ const ExpensesScreen = () => {
 	});
 	const [showAddExpense, setShowAddExpense] = useState(false);
 
-	const spent = currExpenses.reduce(
-		(acc, exp) => {
-			acc[exp.category] = (acc[exp.category] || 0) + parseFloat(exp.amount);
-			return acc;
-		},
-		{ Needs: 0, Wants: 0, Savings: 0 }
-	);
+	console.log(config);
 
 	return (
 		<SafeAreaView style={styles.container}>
@@ -56,8 +41,7 @@ const ExpensesScreen = () => {
 				contentContainerStyle={styles.scrollContent}
 			>
 				<View style={styles.categoryCards}>
-					{["needs", "wants", "savings"].map((cat: string) => {
-						const percent = (spent[cat as cats] / config[cat as cats]) * 100;
+					{["Needs", "Wants", "Savings"].map((cat: string) => {
 						const colors = {
 							Needs: "#fcd34d",
 							Wants: "#f9a8d4",
@@ -67,9 +51,9 @@ const ExpensesScreen = () => {
 						return (
 							<View key={cat} style={styles.categoryCard}>
 								<Text style={styles.categoryIcon}>
-									{cat === "needs"
+									{cat === "Needs"
 										? "🏠"
-										: cat === "wants"
+										: cat === "Wants"
 										? "🛍️"
 										: "🐷"}
 								</Text>
@@ -77,17 +61,22 @@ const ExpensesScreen = () => {
 									{cat.toUpperCase()}
 								</Text>
 								<Text style={styles.categorySpent}>
-									${spent[cat as cats]?.toFixed(0)}
+									${config[`toDate${cat as cats}`]?.toFixed(2)}
 								</Text>
 								<Text style={styles.categoryBudget}>
-									of ${config[cat as cats]?.toFixed(2)}
+									of ${config[`monthly${cat as cats}`].toFixed(2)}
 								</Text>
 								<View style={styles.categoryProgress}>
 									<View
 										style={[
 											styles.categoryProgressFill,
 											{
-												width: `${Math.min(percent, 100)}%`,
+												width: `${Math.min(
+													(config[`toDate${cat as cats}`] /
+														config[`monthly${cat as cats}`]) *
+														100,
+													100
+												)}%`,
 												backgroundColor: colors[cat as cats],
 											},
 										]}
@@ -142,6 +131,32 @@ const ExpensesScreen = () => {
 									</View>
 								</View>
 								<Text style={styles.expenseAmount}>${exp.amount}</Text>
+								<Pressable
+									onPress={() => {
+										const updatedExpenses = currExpenses.filter(
+											(val, idx) => {
+												if (idx !== i) return val;
+											}
+										);
+										const removedExpense = currExpenses[i];
+										dispatch({
+											type: `setToDate${removedExpense.category}`,
+											payload:
+												config[
+													`toDate${removedExpense.category}`
+												] - parseFloat(removedExpense.amount),
+										});
+										setExpenses(updatedExpenses);
+										dispatch({
+											type: "setExpenses",
+											payload: updatedExpenses,
+										});
+									}}
+								>
+									<View>
+										<Ionicons name="trash" size={24} color="red" />
+									</View>
+								</Pressable>
 							</View>
 						);
 					})}
@@ -186,7 +201,7 @@ const ExpensesScreen = () => {
 						/>
 
 						<View style={styles.categorySelector}>
-							{["needs", "wants", "savings"].map((cat) => (
+							{["Needs", "Wants", "Savings"].map((cat) => (
 								<TouchableOpacity
 									key={cat}
 									style={[
@@ -217,6 +232,16 @@ const ExpensesScreen = () => {
 								onPress={() => {
 									if (newExpense.name && newExpense.amount) {
 										setExpenses([...currExpenses, newExpense]);
+										dispatch({
+											type: "setExpenses",
+											payload: [...currExpenses, newExpense],
+										});
+										dispatch({
+											type: `setToDate${newExpense.category}`,
+											payload:
+												config[`toDate${newExpense.category}`] +
+												parseFloat(newExpense.amount),
+										});
 										setNewExpense({
 											name: "",
 											amount: "",

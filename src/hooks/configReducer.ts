@@ -5,22 +5,39 @@ export function configReducer(
 	action: { type: string; payload: any }
 ) {
 	switch (action.type) {
-		case "setGross":
-			return { ...config, gross: action.payload };
 		case "setMonthly": {
-			console.log(action);
 			return { ...config, netMonthly: action.payload };
 		}
-		case "setCountry":
-			return { ...config, country: action.payload };
-		case "setRegion":
-			return { ...config, region: action.payload };
-		case "setNeeds":
+		case "setExpenses": {
+			return { ...config, expenses: action.payload };
+		}
+		case "setMonthlyNeeds": {
+			return { ...config, monthlyNeeds: action.payload };
+		}
+		case "setMonthlyWants": {
+			return { ...config, monthlyWants: action.payload };
+		}
+		case "setMonthlySavings": {
+			return { ...config, monthlySavings: action.payload };
+		}
+		case "setToDateNeeds": {
+			return { ...config, toDateNeeds: action.payload };
+		}
+		case "setToDateWants": {
+			return { ...config, toDateWants: action.payload };
+		}
+		case "setToDateSavings": {
+			return { ...config, toDateSavings: action.payload };
+		}
+		case "setNeeds": {
 			return { ...config, Needs: action.payload };
-		case "setWants":
+		}
+		case "setWants": {
 			return { ...config, Wants: action.payload };
-		case "setSavings":
+		}
+		case "setSavings": {
 			return { ...config, Savings: action.payload };
+		}
 		default:
 			return config;
 	}
