@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1766645139082,
+      "tag": "0000_late_elektra",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1766646059075,
+      "tag": "0001_bumpy_sabretooth",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1766649105840,
+      "tag": "0002_massive_callisto",
+      "breakpoints": true
+    }
+  ]
+}

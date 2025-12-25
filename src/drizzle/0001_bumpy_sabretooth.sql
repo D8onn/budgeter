@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `budget_monthYear_unique` ON `budget` (`monthYear`);

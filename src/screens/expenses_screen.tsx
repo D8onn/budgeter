@@ -1,8 +1,13 @@
+import * as schema from "@/src/db/schema";
 import styles from "@/src/styles/styles";
 import { Expense, cats } from "@/src/types/budget";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/expo-sqlite";
+import { useSQLiteContext } from "expo-sqlite";
 import { useContext, useState } from "react";
 import {
+	GestureResponderEvent,
 	Keyboard,
 	Modal,
 	Pressable,
@@ -15,19 +20,28 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BudgetContext, BudgetDispatchContext } from "../context/budget";
+import { getMonthYear } from "../helper/time";
 
 const ExpensesScreen = () => {
 	const config = useContext(BudgetContext);
 	const dispatch = useContext(BudgetDispatchContext);
 	const [currExpenses, setExpenses] = useState<Expense[]>(config.expenses);
+	const [filteredExpenses, setFilteredExpenses] = useState<Expense[]>(currExpenses);
 	const [newExpense, setNewExpense] = useState<Expense>({
+		id: currExpenses.length,
 		name: "",
 		amount: "",
 		category: "Needs",
+		date: new Date().toLocaleDateString(),
+		monthYear: getMonthYear(),
 	});
+	const [selectedExpense, setSelectedExpense] = useState<cats | null>(null);
 	const [showAddExpense, setShowAddExpense] = useState(false);
 
-	console.log(config);
+	const expoDb = useSQLiteContext();
+
+	// making a drizzle instance of db
+	const drizzleDB = drizzle(expoDb, { schema });
 
 	return (
 		<SafeAreaView style={styles.container}>
@@ -49,7 +63,27 @@ const ExpensesScreen = () => {
 						};
 
 						return (
-							<View key={cat} style={styles.categoryCard}>
+							<Pressable
+								key={cat}
+								style={[
+									styles.categoryCard,
+									selectedExpense === (cat as cats | null) &&
+										styles.selectedCategoryCard,
+								]}
+								onPress={(ev: GestureResponderEvent) => {
+									if (selectedExpense === cat) {
+										setSelectedExpense(null);
+										setFilteredExpenses(currExpenses);
+										return;
+									}
+									setSelectedExpense(cat as cats | null);
+									setFilteredExpenses(
+										currExpenses.filter((val) => {
+											return val.category === (cat as cats | null);
+										})
+									);
+								}}
+							>
 								<Text style={styles.categoryIcon}>
 									{cat === "Needs"
 										? "🏠"
@@ -82,13 +116,13 @@ const ExpensesScreen = () => {
 										]}
 									/>
 								</View>
-							</View>
+							</Pressable>
 						);
 					})}
 				</View>
 
 				<View style={styles.expensesList}>
-					{currExpenses.map((exp, i) => {
+					{filteredExpenses.map((exp, i) => {
 						const colors = {
 							Needs: {
 								bg: "rgba(252, 211, 77, 0.1)",
@@ -139,12 +173,22 @@ const ExpensesScreen = () => {
 											}
 										);
 										const removedExpense = currExpenses[i];
+										drizzleDB
+											.delete(schema.expenses)
+											.where(
+												eq(schema.expenses.id, removedExpense.id)
+											)
+											.all();
+
 										dispatch({
 											type: `setToDate${removedExpense.category}`,
 											payload:
 												config[
 													`toDate${removedExpense.category}`
-												] - parseFloat(removedExpense.amount),
+												] -
+												parseFloat(
+													removedExpense.amount as string
+												),
 										});
 										setExpenses(updatedExpenses);
 										dispatch({
@@ -193,7 +237,7 @@ const ExpensesScreen = () => {
 							style={styles.modalInput}
 							placeholder="Amount"
 							placeholderTextColor="rgba(255,255,255,0.4)"
-							value={newExpense.amount}
+							value={newExpense.amount as string}
 							onChangeText={(text) =>
 								setNewExpense({ ...newExpense, amount: text })
 							}
@@ -234,20 +278,40 @@ const ExpensesScreen = () => {
 										setExpenses([...currExpenses, newExpense]);
 										dispatch({
 											type: "setExpenses",
-											payload: [...currExpenses, newExpense],
+											payload: newExpense,
 										});
 										dispatch({
 											type: `setToDate${newExpense.category}`,
 											payload:
 												config[`toDate${newExpense.category}`] +
-												parseFloat(newExpense.amount),
+												parseFloat(newExpense.amount as string),
 										});
-										setNewExpense({
-											name: "",
-											amount: "",
-											category: "Needs",
-										});
-										setShowAddExpense(false);
+										drizzleDB
+											.insert(schema.expenses)
+											.values({
+												date: newExpense.date,
+												amount: newExpense.amount as number,
+												category: newExpense.category,
+												monthYear: newExpense.monthYear,
+												name: newExpense.name,
+											})
+											.then(() => {
+												setNewExpense({
+													id: currExpenses.length,
+													name: "",
+													amount: "",
+													category: "Needs",
+													date: new Date().toLocaleDateString(),
+													monthYear: getMonthYear(),
+												});
+												setShowAddExpense(false);
+											})
+											.catch((er) => {
+												console.error(
+													"error while adding expense",
+													er
+												);
+											});
 									}
 								}}
 								disabled={!newExpense.name || !newExpense.amount}

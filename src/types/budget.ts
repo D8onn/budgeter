@@ -11,8 +11,24 @@ type configType = {
 	toDateNeeds: number;
 	toDateWants: number;
 	toDateSavings: number;
+	changing: boolean;
 };
 type cats = "Needs" | "Wants" | "Savings";
-type Expense = { name: string; amount: string; category: cats };
+type Expense = {
+	id: number;
+	name: string;
+	amount: string | number;
+	category: cats;
+	date: string;
+	monthYear: string;
+};
+type Budget = {
+	id: number;
+	amount: number;
+	monthYear: string;
+	Needs: number;
+	Wants: number;
+	Savings: number;
+};
 
-export { cats, configType, countries, Expense };
+export { Budget, cats, configType, countries, Expense };

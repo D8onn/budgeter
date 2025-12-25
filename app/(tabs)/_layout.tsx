@@ -14,6 +14,7 @@ export default function TabLayout() {
 				name="index"
 				options={{
 					title: "Home",
+					tabBarLabel: "Home",
 					tabBarStyle: styles.expenseTabBar,
 					tabBarIcon: ({ color, size }) => (
 						<FontAwesome6 name="house-chimney" color={color} size={size} />
@@ -24,7 +25,20 @@ export default function TabLayout() {
 				name="summary"
 				options={{
 					title: "Summary",
+
 					tabBarLabel: "Summary",
+					tabBarStyle: styles.summaryTabBar,
+					tabBarIcon: ({ color, size }) => (
+						<MaterialIcons name="summarize" color={color} size={size} />
+					),
+				}}
+			/>
+			<Tabs.Screen
+				name="history"
+				options={{
+					title: "History",
+
+					tabBarLabel: "History",
 					tabBarStyle: styles.summaryTabBar,
 					tabBarIcon: ({ color, size }) => (
 						<MaterialIcons name="summarize" color={color} size={size} />

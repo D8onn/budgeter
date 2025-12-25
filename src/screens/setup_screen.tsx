@@ -1,8 +1,15 @@
+import * as schema from "@/src/db/schema";
 import styles from "@/src/styles/styles";
 import { cats } from "@/src/types/budget";
 import Slider from "@react-native-community/slider";
-import { router } from "expo-router";
-import { useContext } from "react";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/expo-sqlite";
+import { Redirect, useRouter } from "expo-router";
+import { useSQLiteContext } from "expo-sqlite";
+import { useContext, useEffect, useState } from "react";
+
+import { budget } from "@/src/db/schema";
+import { getMonthYear } from "@/src/helper/time";
 import {
 	ScrollView,
 	StatusBar,
@@ -17,15 +24,36 @@ import { BudgetContext, BudgetDispatchContext } from "../context/budget";
 function SetupScreen() {
 	const config = useContext(BudgetContext);
 	const dispatch = useContext(BudgetDispatchContext);
+	const router = useRouter();
+	const expoDb = useSQLiteContext();
+	const [hasBudget, setHasBudget] = useState(false);
+	// making a drizzle instance of db
+	const drizzleDB = drizzle(expoDb, { schema });
+
+	useEffect(() => {
+		// getConfig(config, drizzleDB);
+		const result = drizzleDB
+			.select()
+			.from(budget)
+			.where(eq(budget.monthYear, getMonthYear()))
+			.all();
+		setHasBudget(result.length > 0);
+
+		console.log("Current monthYear entries:", result);
+	}, []);
+
+	if (hasBudget && !config.changing) {
+		console.log("redirect to tabs");
+		return <Redirect href={"/(tabs)"} />;
+	}
 
 	const handleSliderChange = (category: cats, value: number) => {
 		const rounded = Math.round(value);
 
-		// console.log({ type: `set${category}`, payload: rounded });
 		dispatch({ type: `set${category}`, payload: rounded });
 	};
 
-	console.log(config);
+	// console.log(config);
 	return (
 		<SafeAreaView style={styles.container}>
 			<StatusBar barStyle="light-content" />
@@ -176,7 +204,33 @@ function SetupScreen() {
 									(parseFloat(config.netMonthly) * config.Savings) / 100
 								),
 							});
-							router.push("/(tabs)");
+
+							console.info("Inserting new budget for the month.");
+							drizzleDB
+								.insert(budget)
+								.values({
+									monthYear: getMonthYear(),
+									amount: parseFloat(config.netMonthly),
+									needs: config.Needs,
+									wants: config.Wants,
+									savings: config.Savings,
+								})
+								.onConflictDoUpdate({
+									target: budget.monthYear,
+									set: {
+										amount: parseFloat(config.netMonthly),
+										needs: config.Needs,
+										wants: config.Wants,
+										savings: config.Savings,
+									},
+								})
+								.then(() => {
+									dispatch({ type: "setChanging", payload: false });
+									router.replace("/(tabs)");
+								})
+								.catch((er) => {
+									console.error("error while inserting budget", er);
+								});
 						}}
 						disabled={
 							config.Needs + config.Wants + config.Savings !== 100 ||

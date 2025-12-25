@@ -2,12 +2,14 @@ import React, { useContext } from "react";
 import { ScrollView, StatusBar, Text, TouchableOpacity, View } from "react-native";
 
 import styles from "@/src/styles/styles";
-import { router } from "expo-router";
+import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BudgetContext } from "../context/budget";
+import { BudgetContext, BudgetDispatchContext } from "../context/budget";
 import { cats } from "../types/budget";
 const SummaryScreen = () => {
 	const config = useContext(BudgetContext);
+	const dispatch = useContext(BudgetDispatchContext);
+	const router = useRouter();
 
 	const totalSpent =
 		config["toDateNeeds"] + config["toDateWants"] + config["toDateSavings"];
@@ -151,7 +153,10 @@ const SummaryScreen = () => {
 
 				<TouchableOpacity
 					style={styles.settingsButton}
-					onPress={() => router.dismissTo("/edit")}
+					onPress={() => {
+						dispatch({ type: "setChanging", payload: true });
+						router.replace("/setup");
+					}}
 				>
 					<Text style={styles.settingsButtonText}>Adjust Settings</Text>
 				</TouchableOpacity>

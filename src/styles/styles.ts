@@ -272,6 +272,14 @@ const styles = StyleSheet.create({
 		borderWidth: 1,
 		borderColor: "rgba(255, 255, 255, 0.2)",
 	},
+	selectedCategoryCard: {
+		flex: 1,
+		backgroundColor: "rgba(255, 255, 255, 0.1)",
+		padding: 16,
+		borderRadius: 16,
+		borderWidth: 2,
+		borderColor: "rgba(193, 44, 44, 0.5)",
+	},
 	categoryIcon: {
 		fontSize: 24,
 		marginBottom: 8,

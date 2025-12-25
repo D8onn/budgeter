@@ -9,7 +9,7 @@ export function configReducer(
 			return { ...config, netMonthly: action.payload };
 		}
 		case "setExpenses": {
-			return { ...config, expenses: action.payload };
+			return { ...config, expenses: [...config.expenses, action.payload] };
 		}
 		case "setMonthlyNeeds": {
 			return { ...config, monthlyNeeds: action.payload };
@@ -37,6 +37,9 @@ export function configReducer(
 		}
 		case "setSavings": {
 			return { ...config, Savings: action.payload };
+		}
+		case "setChanging": {
+			return { ...config, changing: action.payload };
 		}
 		default:
 			return config;
