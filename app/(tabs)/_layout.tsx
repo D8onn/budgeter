@@ -1,4 +1,5 @@
 import styles from "@/src/styles/styles";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { Tabs } from "expo-router";
@@ -41,7 +42,7 @@ export default function TabLayout() {
 					tabBarLabel: "History",
 					tabBarStyle: styles.summaryTabBar,
 					tabBarIcon: ({ color, size }) => (
-						<MaterialIcons name="summarize" color={color} size={size} />
+						<FontAwesome name="history" size={size} color={color} />
 					),
 				}}
 			/>

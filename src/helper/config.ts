@@ -25,6 +25,7 @@ function getConfig(
 		.where(eq(schema.expenses.monthYear, getMonthYear()))
 		.all();
 
+	config.Needs = monthBudget.needs;
 	// dispatch({ type: "setNeeds", payload: monthBudget.needs });
 
 	config.Savings = monthBudget.savings;

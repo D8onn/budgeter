@@ -46,7 +46,7 @@ const SummaryScreen = () => {
 
 					<View style={styles.totalFooter}>
 						<Text style={styles.totalFooterText}>
-							Spent: ${totalSpent.toFixed(0)}
+							Spent: ${totalSpent.toFixed(2)}
 						</Text>
 						<Text
 							style={[
@@ -56,7 +56,7 @@ const SummaryScreen = () => {
 									: styles.negativeText,
 							]}
 						>
-							Remaining: ${remaining.toFixed(0)}
+							Remaining: ${remaining.toFixed(2)}
 						</Text>
 					</View>
 				</View>
@@ -110,13 +110,13 @@ const SummaryScreen = () => {
 											{cat.toUpperCase()}
 										</Text>
 										<Text style={styles.summaryCardSpent}>
-											${config[`toDate${cat as cats}`].toFixed(0)}
+											${config[`toDate${cat as cats}`].toFixed(2)}
 										</Text>
 									</View>
 									<View style={styles.summaryCardRight}>
 										<Text style={styles.summaryCardBudget}>
 											of $
-											{config[`monthly${cat as cats}`].toFixed(0)}
+											{config[`monthly${cat as cats}`].toFixed(2)}
 										</Text>
 										<Text
 											style={[
@@ -127,7 +127,7 @@ const SummaryScreen = () => {
 											]}
 										>
 											{diff >= 0 ? "+" : ""}
-											{diff.toFixed(0)}
+											{diff.toFixed(2)}
 										</Text>
 									</View>
 								</View>

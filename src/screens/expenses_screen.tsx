@@ -26,7 +26,6 @@ const ExpensesScreen = () => {
 	const config = useContext(BudgetContext);
 	const dispatch = useContext(BudgetDispatchContext);
 	const [currExpenses, setExpenses] = useState<Expense[]>(config.expenses);
-	const [filteredExpenses, setFilteredExpenses] = useState<Expense[]>(currExpenses);
 	const [newExpense, setNewExpense] = useState<Expense>({
 		id: currExpenses.length,
 		name: "",
@@ -37,6 +36,7 @@ const ExpensesScreen = () => {
 	});
 	const [selectedExpense, setSelectedExpense] = useState<cats | null>(null);
 	const [showAddExpense, setShowAddExpense] = useState(false);
+	const [filteredExpenses, setFilteredExpenses] = useState<Expense[]>(currExpenses);
 
 	const expoDb = useSQLiteContext();
 
@@ -71,11 +71,14 @@ const ExpensesScreen = () => {
 										styles.selectedCategoryCard,
 								]}
 								onPress={(ev: GestureResponderEvent) => {
+									// if you double tap the expense category, reset it so you see all expenses
 									if (selectedExpense === cat) {
 										setSelectedExpense(null);
 										setFilteredExpenses(currExpenses);
 										return;
 									}
+
+									// set the seen expenses category
 									setSelectedExpense(cat as cats | null);
 									setFilteredExpenses(
 										currExpenses.filter((val) => {
@@ -162,9 +165,14 @@ const ExpensesScreen = () => {
 										<Text style={styles.expenseCategory}>
 											{exp.category.toUpperCase()}
 										</Text>
+										<Text style={styles.expenseCategory}>
+											{exp.date}
+										</Text>
 									</View>
 								</View>
-								<Text style={styles.expenseAmount}>${exp.amount}</Text>
+								<Text style={styles.expenseAmount}>
+									${(exp.amount as number).toFixed(2)}
+								</Text>
 								<Pressable
 									onPress={() => {
 										const updatedExpenses = currExpenses.filter(
@@ -178,23 +186,43 @@ const ExpensesScreen = () => {
 											.where(
 												eq(schema.expenses.id, removedExpense.id)
 											)
-											.all();
+											.then(() => {
+												// change the config to date expenses for the category
+												dispatch({
+													type: `setToDate${removedExpense.category}`,
+													payload:
+														config[
+															`toDate${removedExpense.category}`
+														] -
+														parseFloat(
+															removedExpense.amount as string
+														),
+												});
 
-										dispatch({
-											type: `setToDate${removedExpense.category}`,
-											payload:
-												config[
-													`toDate${removedExpense.category}`
-												] -
-												parseFloat(
-													removedExpense.amount as string
-												),
-										});
-										setExpenses(updatedExpenses);
-										dispatch({
-											type: "setExpenses",
-											payload: updatedExpenses,
-										});
+												// change the config total expenses
+												dispatch({
+													type: "setExpenses",
+													payload: updatedExpenses,
+												});
+
+												// set the total monthly expenses
+												setExpenses(updatedExpenses);
+
+												// set the shown expenses
+												setFilteredExpenses(
+													filteredExpenses.filter((val) => {
+														if (exp.id !== val.id)
+															return true;
+														return false;
+													})
+												);
+											})
+											.catch((er) => {
+												console.error(
+													"error while deleting: ",
+													er
+												);
+											});
 									}}
 								>
 									<View>
@@ -275,17 +303,6 @@ const ExpensesScreen = () => {
 								]}
 								onPress={() => {
 									if (newExpense.name && newExpense.amount) {
-										setExpenses([...currExpenses, newExpense]);
-										dispatch({
-											type: "setExpenses",
-											payload: newExpense,
-										});
-										dispatch({
-											type: `setToDate${newExpense.category}`,
-											payload:
-												config[`toDate${newExpense.category}`] +
-												parseFloat(newExpense.amount as string),
-										});
 										drizzleDB
 											.insert(schema.expenses)
 											.values({
@@ -296,6 +313,45 @@ const ExpensesScreen = () => {
 												name: newExpense.name,
 											})
 											.then(() => {
+												// change the config expenses
+												dispatch({
+													type: "setExpenses",
+													payload: newExpense,
+												});
+
+												// change the config to date total for the category
+												dispatch({
+													type: `setToDate${newExpense.category}`,
+													payload:
+														config[
+															`toDate${newExpense.category}`
+														] +
+														parseFloat(
+															newExpense.amount as string
+														),
+												});
+
+												// set the total expenses for the month
+												setExpenses([
+													...currExpenses,
+													newExpense,
+												]);
+
+												// set the shown expenses on the screen
+												setFilteredExpenses(
+													[...currExpenses, newExpense].filter(
+														(val) => {
+															if (selectedExpense === null)
+																return true;
+															return (
+																val.category ===
+																selectedExpense
+															);
+														}
+													)
+												);
+
+												// change the new expense for the modal
 												setNewExpense({
 													id: currExpenses.length,
 													name: "",
@@ -304,6 +360,8 @@ const ExpensesScreen = () => {
 													date: new Date().toLocaleDateString(),
 													monthYear: getMonthYear(),
 												});
+
+												// close the modal
 												setShowAddExpense(false);
 											})
 											.catch((er) => {

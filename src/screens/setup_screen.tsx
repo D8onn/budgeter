@@ -53,7 +53,7 @@ function SetupScreen() {
 		dispatch({ type: `set${category}`, payload: rounded });
 	};
 
-	// console.log(config);
+	console.log(config);
 	return (
 		<SafeAreaView style={styles.container}>
 			<StatusBar barStyle="light-content" />
